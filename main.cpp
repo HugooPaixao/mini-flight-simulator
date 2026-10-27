@@ -5,10 +5,11 @@
 #include "primitivas.h"
 
 static float angulo = 0.0;
+bool modoMalha = true;
 
 void redimensiona(int l, int a) {
 
-    //glViewport(0, 0, l/3, a/3);
+    glViewport(0, 0, l, a);
 
     float aspect =  (float)l/(float)a;
 
@@ -27,7 +28,7 @@ void desenha() {
     glPushMatrix();
         glTranslatef(-2.0, -3.0, -40.0);
         glRotatef(angulo, 1.0, 1.0, 0.0);
-        desenhaEsfera(azul, 10.0, 20, 20.0);
+        desenhaEsfera(azul, 10.0, 20, 20.0, modoMalha);
     glPopMatrix();
 
 
@@ -35,7 +36,7 @@ void desenha() {
     glPushMatrix();
         glTranslatef(20.0, 15.0, -50.0);
         glRotatef(angulo, 1.0, 1.0, 0.0);
-        desenhaEsfera(branco, 2.5, 5.0, 10.0);
+        desenhaEsfera(amarelo, 2.5, 5.0, 10.0, modoMalha);
     glPopMatrix();
 
     angulo += 0.8;
@@ -63,17 +64,20 @@ int main () {
 
     glClearColor(0.0, 0.0, 0.0, 0.0);
     glEnable(GL_DEPTH_TEST);
+    bool teclaAntes = false;
     
     while(!glfwWindowShouldClose(window)) {
 
-        if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-            
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
-
         glfwPollEvents();
 
-        glClear(GL_COLOR_BUFFER_BIT);
+        bool teclaAtual = glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS;
+
+        if(!teclaAntes && teclaAtual) {
+            modoMalha = !modoMalha;
+            
+        }
+
+        teclaAntes = teclaAtual;
 
         int largura, altura;
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);

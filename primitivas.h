@@ -7,7 +7,7 @@ struct vec3 {
     vec3(float x_, float y_, float z_): x(x_), y(y_), z(z_) {};
 };
 
-void desenhaEsfera(color cor,GLfloat raio, GLuint nStacks, GLuint nSectors) {
+void desenhaEsfera(color cor,GLfloat raio, GLuint nStacks, GLuint nSectors, bool modo) {
 
     std::vector<std::vector<GLuint> > indices; // cada linha eh um vetor
     std::vector<vec3> pontos;    
@@ -39,11 +39,15 @@ void desenhaEsfera(color cor,GLfloat raio, GLuint nStacks, GLuint nSectors) {
     }
 
 
-    //renderiza a malha de pontos da esfera
-    
-
+    //renderiza a malha de pontos da esfera ou ela solida
     glColor3fv(cor);
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE); // so comentar ou remover essa  linha pras esferas ficarem preeenchidas, blz?  
+    
+    // mudando pra modo preenchido ou com malha
+    if(modo)
+        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    else
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    
     for(GLuint i = 0; i < nStacks; i++) {
 
         glBegin(GL_TRIANGLE_STRIP);
