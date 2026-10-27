@@ -1,18 +1,13 @@
 #include <vector>
 #include <math.h>
+#include "coordenadas.h"
 
-struct vec3 {
-    float x, y, z;
-    vec3(): x(0.0), y(0.0), z(0.0) {};
-    vec3(float x_, float y_, float z_): x(x_), y(y_), z(z_) {};
-};
-
-void desenhaEsfera(color cor,GLfloat raio, GLuint nStacks, GLuint nSectors, bool modo) {
+void desenhaEsfera(color cor, GLfloat raio, GLuint nStacks, GLuint nSectors, bool modo) {
 
     std::vector<std::vector<GLuint> > indices; // cada linha eh um vetor
     std::vector<vec3> pontos;    
 
-    const GLfloat PI = 3.14159265;
+    const GLfloat PI = 3.14159265358979323846;
     GLfloat varPhi = PI/nStacks; // nStacks
     GLfloat varTheta =  2*PI/nSectors; // nSectors
 
@@ -39,7 +34,6 @@ void desenhaEsfera(color cor,GLfloat raio, GLuint nStacks, GLuint nSectors, bool
     }
 
 
-    //renderiza a malha de pontos da esfera ou ela solida
     glColor3fv(cor);
     
     // mudando pra modo preenchido ou com malha
@@ -48,6 +42,16 @@ void desenhaEsfera(color cor,GLfloat raio, GLuint nStacks, GLuint nSectors, bool
     else
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     
+
+      
+    // ao ativar o cull face ele deixa a imagem mais limpa
+    // se quiserem ver é so descomentar as 3 linhas abaixo e o glDisable(); no fim da função
+
+    /*glEnable(GL_CULL_FACE);
+    glFrontFace(GL_CCW);
+    glCullFace(GL_BACK); */
+    
+    //renderiza a malha de pontos da esfera ou ela solida
     for(GLuint i = 0; i < nStacks; i++) {
 
         glBegin(GL_TRIANGLE_STRIP);
@@ -69,7 +73,8 @@ void desenhaEsfera(color cor,GLfloat raio, GLuint nStacks, GLuint nSectors, bool
                 glVertex3fv(&pontos[index].x);
             }
         }
+        glEnd();
     }
 
-    glEnd();
+    //glDisable(GL_CULL_FACE);
 }

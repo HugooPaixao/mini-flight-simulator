@@ -3,6 +3,7 @@
 #include <iostream>
 #include "cores.h" 
 #include "primitivas.h"
+#include "Camera.h"
 
 static float angulo = 0.0;
 bool modoMalha = true;
@@ -20,13 +21,17 @@ void redimensiona(int l, int a) {
     glMatrixMode(GL_MODELVIEW);
 }  
 
+Camera camera(vec3(-10, 0, 0)); // posicao da camera
+
 void desenha() {
 
     glLoadIdentity();
+
+    camera.ativar(); // ativando camera
     
     // esfera 1
     glPushMatrix();
-        glTranslatef(-2.0, -3.0, -40.0);
+        glTranslatef(0.0, 0.0, -50.0);
         glRotatef(angulo, 1.0, 1.0, 0.0);
         desenhaEsfera(azul, 10.0, 20, 20.0, modoMalha);
     glPopMatrix();
@@ -39,7 +44,7 @@ void desenha() {
         desenhaEsfera(amarelo, 2.5, 5.0, 10.0, modoMalha);
     glPopMatrix();
 
-    angulo += 0.8;
+    angulo += 1.0; // velocidade de rotacao 
 }
 
 /* o openGl segue a regra da mão direita, entao o eixo z está saindo da tela */
