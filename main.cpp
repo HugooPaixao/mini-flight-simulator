@@ -1,8 +1,8 @@
 #include <GLFW/glfw3.h>
 #include <GL/glut.h> // no meu caso usei sudo dnf install freeglut-devel pra instalar essa lib, vcs eu não sei
 #include <iostream>
-#include "cores.h";
-#include "primitivas.h";
+#include "cores.h" 
+#include "primitivas.h"
 
 static float angulo = 0.0;
 
@@ -27,15 +27,15 @@ void desenha() {
     glPushMatrix();
         glTranslatef(-2.0, -3.0, -40.0);
         glRotatef(angulo, 1.0, 1.0, 0.0);
-        desenhaEsfera(10.0, 20, 20.0);
+        desenhaEsfera(azul, 10.0, 20, 20.0);
     glPopMatrix();
 
 
     // esfera 2
     glPushMatrix();
         glTranslatef(20.0, 15.0, -50.0);
-        glRotatef(-angulo, 1.0, 1.0, 0.0);
-        desenhaEsfera(2.5, 5.0, 10.0);
+        glRotatef(angulo, 1.0, 1.0, 0.0);
+        desenhaEsfera(branco, 2.5, 5.0, 10.0);
     glPopMatrix();
 
     angulo += 0.8;
