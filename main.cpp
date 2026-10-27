@@ -21,7 +21,7 @@ void redimensiona(int l, int a) {
     glMatrixMode(GL_MODELVIEW);
 }  
 
-Camera camera(vec3(-10, 0, 0)); // posicao da camera
+Camera camera(vec3(0, 0, 0)); // posicao da camera
 
 void desenha() {
 
