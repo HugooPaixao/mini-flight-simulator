@@ -1,9 +1,9 @@
-### Compilar e executar
+### Compilar e executar no linux:
 
 ```bash
-g++ main.cpp camera.cpp -o main -lglfw -lGL -lGLU -lglut && ./main
+g++ main.cpp camera.cpp -o simulador -lglfw -lGL -lGLU -lglut && ./simulador
 ```
-# Em computador windows foi utilizado:
+### Compilar e executar no windows:
 
 ```bash
  g++ main.cpp camera.cpp -o simulador -lglfw3 -lopengl32 -lglu32 -lfreeglut && .\main.exe
