@@ -59,17 +59,22 @@ void desenhaEsfera(color cor, GLfloat raio, GLuint nStacks, GLuint nSectors, boo
         for(GLuint j = 0; j < nSectors; j++) {
 
             GLuint index =  indices[i][j];
+            glNormal3f(pontos[index].x / raio, pontos[index].y / raio, pontos[index].z / raio);
             glVertex3fv(&pontos[index].x);
 
             index =  indices[i+1][j];
+            glNormal3f(pontos[index].x / raio, pontos[index].y / raio, pontos[index].z / raio);
             glVertex3fv(&pontos[index].x);
 
             if(j == nSectors-1) {
 
                 // pega o 0 e liga com o 0 da linha de baixo do ultimo vertice
                 index =  indices[i][0]; 
+                glNormal3f(pontos[index].x / raio, pontos[index].y / raio, pontos[index].z / raio);
                 glVertex3fv(&pontos[index].x);
+
                 index =  indices[i+1][0];
+                glNormal3f(pontos[index].x / raio, pontos[index].y / raio, pontos[index].z / raio);
                 glVertex3fv(&pontos[index].x);
             }
         }
