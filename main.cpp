@@ -1,32 +1,48 @@
 #include <GLFW/glfw3.h>
 #include <GL/glut.h> // no meu caso usei sudo dnf install freeglut-devel pra instalar essa lib, vcs eu não sei
 #include <iostream>
-#include "cores.h" 
+#include <math.h>
+#include "cores.h"
 #include "primitivas.h"
 #include "Camera.h"
+#include "aviao.h"
 
-static float angulo = 0.0;
-float raioPlaneta= 10.0;
-float raioSol=2.5;
-float posSolX=20.0;
-float posSolY=15.0;
-float posSolZ=-50.0;
-bool modoMalha = true;
+const float RAIO_PLANETA = 10.0f;
+const float RAIO_SOL = 2.5f;
+const float POS_SOL_X = 20.0f;
+const float POS_SOL_Y = 15.0f;
+const float POS_SOL_Z = -50.0f;
+
+const float ALTURA_VOO = 1.5f;
+const float VELOCIDADE_INICIAL = 2.0f;
+
+bool modoMalha = false;
 
 void redimensiona(int l, int a) {
+    if(a <= 0)
+        return;
 
     glViewport(0, 0, l, a);
 
-    float aspect =  (float)l/(float)a;
+    float aspect = (float)l/(float)a;
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    gluPerspective(45.0, aspect, 0.1, 500);
+
+    float distanciaSol = sqrtf(POS_SOL_X*POS_SOL_X + POS_SOL_Y*POS_SOL_Y + POS_SOL_Z*POS_SOL_Z);
+
+    float planoProximo = 0.005f*RAIO_PLANETA;
+    if(planoProximo < 0.01f)
+        planoProximo = 0.01f;
+
+    float planoDistante = 4.0f*RAIO_PLANETA + 2.0f*(distanciaSol + RAIO_SOL);
+    if(planoDistante < 500.0f)
+        planoDistante = 500.0f;
+
+    gluPerspective(45.0, aspect, planoProximo, planoDistante);
 
     glMatrixMode(GL_MODELVIEW);
-}  
-
-Camera camera(vec3(0, 0, 0)); // posicao da camera
+}
 
 void configuraLuz() {
     glEnable(GL_LIGHTING);
@@ -37,7 +53,7 @@ void configuraLuz() {
     GLfloat luzAmbiente[] = {0.2f, 0.2f, 0.2f, 1.0f};
     GLfloat luzDifusa[] = {1.0f, 1.0f, 1.0f, 1.0f};
     GLfloat luzEspecular[] = {1.0f, 1.0f, 1.0f, 1.0f};
-    GLfloat posLuz[] = {posSolX, posSolY, posSolZ, 1.0f};
+    GLfloat posLuz[] = {POS_SOL_X, POS_SOL_Y, POS_SOL_Z, 1.0f};
 
     glLightfv(GL_LIGHT0, GL_AMBIENT, luzAmbiente);
     glLightfv(GL_LIGHT0, GL_DIFFUSE, luzDifusa);
@@ -45,43 +61,35 @@ void configuraLuz() {
     glLightfv(GL_LIGHT0, GL_POSITION, posLuz);
 }
 
-void desenha() {
-
+void desenha(Camera& camera) {
     glLoadIdentity();
 
     camera.ativar(); // ativando camera
-    
+
     configuraLuz();
-    // esfera 1
+
+    // Planeta
     glPushMatrix();
-        glTranslatef(0.0, 0.0, -50.0);
-        glRotatef(angulo, 0.0, 1.0, 0.0);
-        desenhaEsfera(azul, raioPlaneta, 20, 20.0, modoMalha);
+        desenhaEsfera(azul, RAIO_PLANETA, 40, 40.0, modoMalha);
     glPopMatrix();
 
+    // Sol
     glDisable(GL_LIGHTING);
-
-    // esfera 2
     glPushMatrix();
-        glTranslatef(posSolX, posSolY, posSolZ);
-        glRotatef(angulo, 0.0, 1.0, 0.0);
-        desenhaEsfera(amarelo, raioSol, 5.0, 10.0, modoMalha);
+        glTranslatef(POS_SOL_X, POS_SOL_Y, POS_SOL_Z);
+        desenhaEsfera(amarelo, RAIO_SOL, 10.0, 20.0, modoMalha);
     glPopMatrix();
-
-   angulo += 0.2; // velocidade de rotacao 
+    glEnable(GL_LIGHTING);
 }
 
-/* o openGl segue a regra da mão direita, entao o eixo z está saindo da tela */
-
-int main () {
-
+int main() {
     const int LARGURA = 800;
     const int ALTURA = 600;
 
     if(!glfwInit())
         return -1;
 
-    GLFWwindow* window =  glfwCreateWindow(LARGURA, ALTURA, "Esferas", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(LARGURA, ALTURA, "Mini Simulador de Voo", NULL, NULL);
 
     if(!window) {
         glfwTerminate();
@@ -89,36 +97,71 @@ int main () {
     }
 
     glfwMakeContextCurrent(window);
-
+    glfwSwapInterval(1);
 
     glClearColor(0.0, 0.0, 0.0, 0.0);
     glEnable(GL_DEPTH_TEST);
-    bool teclaAntes = false;
-    
-    while(!glfwWindowShouldClose(window)) {
 
+    Aviao aviao(RAIO_PLANETA, ALTURA_VOO, VELOCIDADE_INICIAL);
+
+    // Comeca no ponto mais iluminado do planeta
+    vec3 direcaoSol = normalize(vec3(POS_SOL_X, POS_SOL_Y, POS_SOL_Z));
+    vec3 direcaoInicial = direcaoSol;
+    vec3 frenteInicial = cross(direcaoInicial, vec3(0.0f, 1.0f, 0.0f));
+
+    if(length(frenteInicial) < 1e-4f)
+        frenteInicial = cross(direcaoInicial, vec3(1.0f, 0.0f, 0.0f));
+
+    aviao.definirInicio(direcaoInicial, frenteInicial);
+
+    Camera camera(aviao.posicao(), aviao.olhar(), aviao.up());
+
+    bool rAntes = false;
+    bool espacoAntes = false;
+    bool lAntes = false;
+    double tempoAnterior = glfwGetTime();
+
+    while(!glfwWindowShouldClose(window)) {
         glfwPollEvents();
 
-        bool teclaAtual = glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS;
+        double tempoAtual = glfwGetTime();
+        float dt = (float)(tempoAtual - tempoAnterior);
+        tempoAnterior = tempoAtual;
 
-        if(!teclaAntes && teclaAtual) {
+        if(dt > 0.1f)
+            dt = 0.1f;
+
+        bool rAtual = glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS;
+        if(rAtual && !rAntes)
             modoMalha = !modoMalha;
-            
-        }
+        rAntes = rAtual;
 
-        teclaAntes = teclaAtual;
+        bool espacoAtual = glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS;
+        if(espacoAtual && !espacoAntes)
+            aviao.decolar();
+        espacoAntes = espacoAtual;
+
+        bool lAtual = glfwGetKey(window, GLFW_KEY_L) == GLFW_PRESS;
+        if(lAtual && !lAntes)
+            aviao.aterrissar();
+        lAntes = lAtual;
+
+        bool acelerar = glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS;
+        bool frear = glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS;
+        bool esquerda = glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS;
+        bool direita = glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS;
+
+        aviao.atualizar(dt, acelerar, frear, esquerda, direita);
+
+        camera.configurar(aviao.posicao(), aviao.olhar(), aviao.up());
 
         int largura, altura;
-        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         glfwGetFramebufferSize(window, &largura, &altura);
-        
+
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         redimensiona(largura, altura);
-        desenha();
+        desenha(camera);
 
-        // cor
-        glColor3f(1.0, 0.0, 0.0);
-
-        
         glfwSwapBuffers(window);
     }
 
