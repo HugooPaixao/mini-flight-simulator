@@ -1,4 +1,5 @@
 #include "aviao.h"
+#include "relevo.h"
 #include <math.h>
 
 static const float PI = 3.14159265358979323846f;
@@ -59,7 +60,7 @@ void Aviao::aterrissar() {
 }
 
 vec3 Aviao::posicao() const {
-    return direcao * (raioPlaneta + altura + alturaOlhos);
+    return direcao * (raioPlaneta + relevoEm(direcao) + altura + alturaOlhos);
 }
 
 vec3 Aviao::olhar() const {
@@ -79,7 +80,7 @@ void Aviao::moverEmGrandeCirculo(float dt) {
     if(length(eixo) < 1e-4f)
         return;
 
-    float raioAtual = raioPlaneta + altura + alturaOlhos;
+    float raioAtual = raioPlaneta + relevoEm(direcao) + altura + alturaOlhos;
     float angulo = velocidade * dt / raioAtual;
 
     direcao = normalize(rotacionaEixo(direcao, eixo, angulo));

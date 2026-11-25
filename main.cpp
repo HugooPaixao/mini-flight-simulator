@@ -70,7 +70,7 @@ void desenha(Camera& camera) {
 
     // Planeta
     glPushMatrix();
-        desenhaEsfera(azul, RAIO_PLANETA, 40, 40.0, modoMalha);
+        desenhaEsfera(branco, RAIO_PLANETA, 40, 40.0, modoMalha);
     glPopMatrix();
 
     // Sol
