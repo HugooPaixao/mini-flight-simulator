@@ -59,27 +59,40 @@ void configuraLuz() {
     glLightfv(GL_LIGHT0, GL_DIFFUSE, luzDifusa);
     glLightfv(GL_LIGHT0, GL_SPECULAR, luzEspecular);
     glLightfv(GL_LIGHT0, GL_POSITION, posLuz);
+
+    glEnable(GL_LIGHTING);
 }
+
+void desenhaPlaneta() {
+    // material do planeta que precisa de 4 valores, no caso nosso RGBA mas o azul so tem 3 ai completamos com 1.0
+    GLfloat matAmbFDiff[] = {branco[0], branco[1], branco[2], 1.0f};
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, matAmbFDiff);
+
+    glPushMatrix();
+        desenhaEsfera(branco, RAIO_PLANETA, 40, 40.0, modoMalha);
+    glPopMatrix();
+
+    // desabilita shading
+    glDisable(GL_LIGHTING);
+}
+
 
 void desenha(Camera& camera) {
     glLoadIdentity();
 
     camera.ativar(); // ativando camera
 
+    // o sol está fixo no mundo, não na tela
     configuraLuz();
 
-    // Planeta
-    glPushMatrix();
-        desenhaEsfera(branco, RAIO_PLANETA, 40, 40.0, modoMalha);
-    glPopMatrix();
+    // Planeta, agora com shading
+    desenhaPlaneta();
 
-    // Sol
-    glDisable(GL_LIGHTING);
+    // Sol, sem o shading, ele é a fonte de luz
     glPushMatrix();
         glTranslatef(POS_SOL_X, POS_SOL_Y, POS_SOL_Z);
         desenhaEsfera(amarelo, RAIO_SOL, 10.0, 20.0, modoMalha);
     glPopMatrix();
-    glEnable(GL_LIGHTING);
 }
 
 int main() {
