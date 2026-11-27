@@ -18,6 +18,10 @@ const float VELOCIDADE_INICIAL = 2.0f;
 
 bool modoMalha = false;
 
+// malhas das esferas
+Malha malhaPlaneta;
+Malha malhaSol;
+
 void redimensiona(int l, int a) {
     if(a <= 0)
         return;
@@ -69,7 +73,7 @@ void desenhaPlaneta() {
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, matAmbFDiff);
 
     glPushMatrix();
-        desenhaEsfera(branco, RAIO_PLANETA, 40, 40.0, modoMalha);
+        desenhaMalha(malhaPlaneta, branco, modoMalha);
     glPopMatrix();
 
     // desabilita shading
@@ -91,7 +95,7 @@ void desenha(Camera& camera) {
     // Sol, sem o shading, ele é a fonte de luz
     glPushMatrix();
         glTranslatef(POS_SOL_X, POS_SOL_Y, POS_SOL_Z);
-        desenhaEsfera(amarelo, RAIO_SOL, 10.0, 20.0, modoMalha);
+        desenhaMalha(malhaSol, amarelo, modoMalha);
     glPopMatrix();
 }
 
@@ -114,6 +118,9 @@ int main() {
 
     glClearColor(0.0, 0.0, 0.0, 0.0);
     glEnable(GL_DEPTH_TEST);
+
+    malhaPlaneta = criaEsfera(RAIO_PLANETA, 40, 40);
+    malhaSol = criaEsfera(RAIO_SOL, 10, 20);
 
     Aviao aviao(RAIO_PLANETA, ALTURA_VOO, VELOCIDADE_INICIAL);
 
