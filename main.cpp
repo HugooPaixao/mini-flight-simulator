@@ -22,6 +22,9 @@ bool modoMalha = false;
 Malha malhaPlaneta;
 Malha malhaSol;
 
+GLuint texPlaneta;
+bool comTextura = true;
+
 void redimensiona(int l, int a) {
     if(a <= 0)
         return;
@@ -72,10 +75,16 @@ void desenhaPlaneta() {
     GLfloat matAmbFDiff[] = {branco[0], branco[1], branco[2], 1.0f};
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, matAmbFDiff);
 
+    if(comTextura) {
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, texPlaneta);
+    }
+
     glPushMatrix();
         desenhaMalha(malhaPlaneta, branco, modoMalha);
     glPopMatrix();
 
+    glDisable(GL_TEXTURE_2D);
     // desabilita shading
     glDisable(GL_LIGHTING);
 }
@@ -99,6 +108,25 @@ void desenha(Camera& camera) {
     glPopMatrix();
 }
 
+
+// cria uma textura 2d a partir de uma imagem RGBA
+GLuint criarTextura(int largura, int altura, const GLubyte* pixels) {
+    GLuint nome;
+    glGenTextures(1, &nome);
+    glBindTexture(GL_TEXTURE_2D, nome);
+
+    // em S que é nossa longitude a textura dá a volta no planeta e em T que é nossa latitude trava nos polos
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, largura, altura, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+
+    return nome;
+}
+
 int main() {
     const int LARGURA = 800;
     const int ALTURA = 600;
@@ -119,6 +147,9 @@ int main() {
     glClearColor(0.0, 0.0, 0.0, 0.0);
     glEnable(GL_DEPTH_TEST);
 
+    //texPlaneta = criarTextura(NABOO_LARGURA, NABOO_ALTURA, &nabooImage[0][0][0]);
+    //glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+
     malhaPlaneta = criaEsfera(RAIO_PLANETA, 40, 40);
     malhaSol = criaEsfera(RAIO_SOL, 10, 20);
 
@@ -137,6 +168,7 @@ int main() {
     Camera camera(aviao.posicao(), aviao.olhar(), aviao.up());
 
     bool rAntes = false;
+    bool tAntes = false;
     bool espacoAntes = false;
     bool lAntes = false;
     double tempoAnterior = glfwGetTime();
@@ -155,6 +187,11 @@ int main() {
         if(rAtual && !rAntes)
             modoMalha = !modoMalha;
         rAntes = rAtual;
+
+        bool tAtual = glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS;
+        if(tAtual && !tAntes)
+            comTextura = !comTextura;
+        tAntes = tAtual;
 
         bool espacoAtual = glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS;
         if(espacoAtual && !espacoAntes)
