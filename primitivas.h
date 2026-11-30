@@ -1,6 +1,7 @@
 #include <vector>
 #include <math.h>
 #include "coordenadas.h"
+#include "relevo.h"
 
 struct Malha {
     std::vector<GLfloat> vertices; // x, y, z de cada vertice;
@@ -9,13 +10,15 @@ struct Malha {
 };
 
 // fica numa funcao so porque o relevo vai alterar apenas esta conta
-vec3 pontoNaEsfera(GLfloat raio, GLuint i, GLuint j, GLuint nStacks, GLuint nSectors) {
+inline vec3 pontoNaEsfera(GLfloat raio, GLuint i, GLuint j, GLuint nStacks, GLuint nSectors, bool comRelevo) {
     const GLfloat PI = 3.14159265358979323846;
 
     GLfloat phi = -PI/2.0 + i * (PI/nStacks);
     GLfloat theta = (j % nSectors) * (2*PI/nSectors); // % faz a ultima coluna fechar na primeira
 
-    return vec3(raio*cos(phi)*sin(theta), raio*sin(phi), raio*cos(phi)*cos(theta));
+    vec3 dir(cosf(phi)*sinf(theta), sinf(phi), cosf(phi)*cosf(theta));
+    GLfloat r = comRelevo ? (raio + relevoEm(dir)) : raio;
+    return dir * r;
 }
 
 // guarda um vertice (posicao e normal) na malha
@@ -33,37 +36,52 @@ void adicionaVertice(Malha& malha, const vec3& p, const vec3& n, GLfloat u, GLfl
 }
 
 // Cria a malha uma vez antes do loop, em vez de refazer a conta a cada frame
-Malha criaEsfera(GLfloat raio, GLuint nStacks, GLuint nSectors) {
+inline Malha criaEsfera(GLfloat raio, GLuint nStacks, GLuint nSectors, bool comRelevo) {
 
     Malha malha;
 
+    std::vector<std::vector<vec3>> posicoes(nStacks + 1, std::vector<vec3>(nSectors + 1));
+    std::vector<std::vector<vec3>> normais(nStacks + 1, std::vector<vec3>(nSectors + 1));
+
+    for(GLuint i = 0; i <= nStacks; i++) {
+        for(GLuint j = 0; j <= nSectors; j++) {
+            posicoes[i][j] = pontoNaEsfera(raio, i, j, nStacks, nSectors, comRelevo);
+        }
+    }
+
+    for(GLuint i = 0; i <= nStacks; i++) {
+        for(GLuint j = 0; j <= nSectors; j++) {
+            vec3 dir = normalize(posicoes[i][j]);
+
+            if(!comRelevo || i == 0 || i == nStacks) {
+                normais[i][j] = dir;
+            } else {
+                GLuint jAnt = (j + nSectors - 1) % nSectors;
+                GLuint jProx = (j + 1) % nSectors;
+
+                vec3 tangenteTheta = posicoes[i][jProx] - posicoes[i][jAnt];
+                vec3 tangentePhi = posicoes[i + 1][j] - posicoes[i - 1][j];
+
+                vec3 n = normalize(cross(tangenteTheta, tangentePhi));
+                normais[i][j] = (length(n) > 1e-5f) ? n : dir;
+            }
+        }
+    }
+
     for(GLuint i = 0; i < nStacks; i++) {
         for(GLuint j = 0; j < nSectors; j++) {
+            GLfloat u0 = (GLfloat)j / nSectors;
+            GLfloat u1 = (GLfloat)(j + 1) / nSectors;
+            GLfloat v0 = (GLfloat)i / nStacks;
+            GLfloat v1 = (GLfloat)(i + 1) / nStacks;
 
-            // os 4 cantos do quadrado i, j
-            vec3 a = pontoNaEsfera(raio, i,   j,   nStacks, nSectors);
-            vec3 b = pontoNaEsfera(raio, i+1, j,   nStacks, nSectors);
-            vec3 c = pontoNaEsfera(raio, i,   j+1, nStacks, nSectors);
-            vec3 d = pontoNaEsfera(raio, i+1, j+1, nStacks, nSectors);
-            
-            /* 
-            u é a longitude e v é a latitude, j+1 chega a nSectors.
-            Com 0 a ultima coluna percorreria a textura inteira de volta 
-            */
-            GLfloat u0 = (GLfloat)j/nSectors; 
-            GLfloat u1 = (GLfloat)(j+1)/nSectors;
-            GLfloat v0 = (GLfloat)i/nSectors;
-            GLfloat v1 = (GLfloat)(i+1)/nSectors;
+            adicionaVertice(malha, posicoes[i][j],         normais[i][j],         u0, v0);
+            adicionaVertice(malha, posicoes[i][j + 1],     normais[i][j + 1],     u1, v0);
+            adicionaVertice(malha, posicoes[i + 1][j],     normais[i + 1][j],     u0, v1);
 
-
-            // numa esfera lisa é a propria posicao dividida pelo raio
-            adicionaVertice(malha, a, a / raio);
-            adicionaVertice(malha, b, b / raio);
-            adicionaVertice(malha, c, c / raio);
-
-            adicionaVertice(malha, c, c / raio);
-            adicionaVertice(malha, b, b / raio);
-            adicionaVertice(malha, d, d / raio);
+            adicionaVertice(malha, posicoes[i][j + 1],     normais[i][j + 1],     u1, v0);
+            adicionaVertice(malha, posicoes[i + 1][j + 1], normais[i + 1][j + 1], u1, v1);
+            adicionaVertice(malha, posicoes[i + 1][j],     normais[i + 1][j],     u0, v1);
         }
     }
 

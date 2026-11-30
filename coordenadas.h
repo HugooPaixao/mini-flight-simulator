@@ -81,3 +81,26 @@ inline vec3 rotacionaEixo(const vec3& v, const vec3& eixo, float angulo) {
 
     return v*c + cross(k, v)*s + k*dot(k, v)*(1.0f - c);
 }
+
+
+inline float clampf(float valor, float minimo, float maximo){
+
+    if (valor<minimo)
+        return minimo;
+    if (valor>maximo)
+        return maximo;
+    return valor;
+}
+
+
+inline void direcaoParaUV(const vec3& direcao, float& u, float& v) {
+    vec3 d = normalize(direcao);
+    float theta = atan2f(d.x, d.z);
+    if(theta < 0.0f)
+        theta += 2.0f * M_PI;
+
+    float phi = asinf(clampf(d.y, -1.0f, 1.0f));
+
+    u = theta / (2.0f * M_PI);
+    v = (phi + M_PI * 0.5f) / M_PI;
+}

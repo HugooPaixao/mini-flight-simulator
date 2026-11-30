@@ -1,3 +1,4 @@
+#define STB_IMAGE_IMPLEMENTATION
 #include <GLFW/glfw3.h>
 #include <GL/glut.h> // no meu caso usei sudo dnf install freeglut-devel pra instalar essa lib, vcs eu não sei
 #include <iostream>
@@ -6,6 +7,7 @@
 #include "primitivas.h"
 #include "Camera.h"
 #include "aviao.h"
+#include "relevo.h"
 
 const float RAIO_PLANETA = 10.0f;
 const float RAIO_SOL = 2.5f;
@@ -15,6 +17,7 @@ const float POS_SOL_Z = -50.0f;
 
 const float ALTURA_VOO = 1.5f;
 const float VELOCIDADE_INICIAL = 2.0f;
+const float ESCALA_RELEVO=0.7f;
 
 bool modoMalha = false;
 
@@ -23,6 +26,7 @@ Malha malhaPlaneta;
 Malha malhaSol;
 
 GLuint texPlaneta;
+GLuint textSol;
 bool comTextura = true;
 
 void redimensiona(int l, int a) {
@@ -55,6 +59,7 @@ void configuraLuz() {
     glEnable(GL_LIGHTING);
     glEnable(GL_LIGHT0);
     glEnable(GL_COLOR_MATERIAL);
+    glEnable(GL_NORMALIZE);
     glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
 
     GLfloat luzAmbiente[] = {0.2f, 0.2f, 0.2f, 1.0f};
@@ -101,11 +106,18 @@ void desenha(Camera& camera) {
     // Planeta, agora com shading
     desenhaPlaneta();
 
+     if(comTextura) {
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, textSol);
+    }
+
     // Sol, sem o shading, ele é a fonte de luz
     glPushMatrix();
         glTranslatef(POS_SOL_X, POS_SOL_Y, POS_SOL_Z);
         desenhaMalha(malhaSol, amarelo, modoMalha);
     glPopMatrix();
+
+    glDisable(GL_TEXTURE_2D);
 }
 
 
@@ -125,6 +137,20 @@ GLuint criarTextura(int largura, int altura, const GLubyte* pixels) {
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, largura, altura, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 
     return nome;
+}
+
+GLuint carregarTexturaArquivo(const char* caminho) {
+    int largura, altura, canais;
+    unsigned char* pixels = stbi_load(caminho, &largura, &altura, &canais, 4);
+
+    if(!pixels) {
+        std::cerr << "Erro ao carregar textura: " << caminho << std::endl;
+        return 0;
+    }
+
+    GLuint id = criarTextura(largura, altura, pixels);
+    stbi_image_free(pixels);
+    return id;
 }
 
 int main() {
@@ -147,11 +173,16 @@ int main() {
     glClearColor(0.0, 0.0, 0.0, 0.0);
     glEnable(GL_DEPTH_TEST);
 
-    //texPlaneta = criarTextura(NABOO_LARGURA, NABOO_ALTURA, &nabooImage[0][0][0]);
-    //glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    
+    stbi_set_flip_vertically_on_load(true);
+    glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
 
-    malhaPlaneta = criaEsfera(RAIO_PLANETA, 40, 40);
-    malhaSol = criaEsfera(RAIO_SOL, 10, 20);
+    texPlaneta = carregarTexturaArquivo("texturas/planeta.png");
+    textSol = carregarTexturaArquivo("texturas/sol.png");
+    carregarRelevo("texturas/heightmap.png", ESCALA_RELEVO);
+
+    malhaPlaneta = criaEsfera(RAIO_PLANETA, 120, 120,true);
+    malhaSol = criaEsfera(RAIO_SOL, 10, 20,false);
 
     Aviao aviao(RAIO_PLANETA, ALTURA_VOO, VELOCIDADE_INICIAL);
 
