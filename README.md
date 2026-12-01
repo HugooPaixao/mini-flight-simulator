@@ -21,4 +21,4 @@ g++ main.cpp camera.cpp aviao.cpp -o simulador -lglfw3 -lopengl32 -lglu32 -lfree
 | Seta para a esquerda | Girar para a esquerda |
 | Seta para a direita | Girar para a direita |
 | R | Alternar entre modo malha e modo solido |
-
+| T | Ativar ou desativar as texturas |
